@@ -4,7 +4,6 @@ const fsp = require("fs/promises");
 const path = require("path")
 const { execFile } = require('child_process');
 const { promisify } = require('util');
-const { act } = require("react");
 
 const execFileAsync = promisify(execFile);
 const app = express()
@@ -28,12 +27,32 @@ console.log(projectsRoot)
 const actionExe = path.resolve(__dirname, "../native/build/action.exe");
 console.log(actionExe)
 
+app.get("/health", async (req, res) => {
+  res.send(
+    {
+      ok: true
+    }
+  )
+})
+
 // Request
 app.post("/request", async (req, res) => {
-  const { source, action, filedir, filename, game_name } = req.body ?? {}
+  let { source, action, filedir, filename, game_name } = req.body ?? {}
 
   if (typeof action !== "string" || typeof game_name !== "string" || typeof filename !== "string") {
     return res.status(400).json({ ok: false, error: "Invalid action or game_name" });
+  }
+
+  if (typeof filename === "string" & filename !== null) {
+    const dir = filedir.split(".");
+    let a = dir.pop() ?? null;
+    filedir = dir.join(".");
+  }
+
+  if (filename === null && typeof filedir === "string" && filedir.length > 0) {
+    const dir = filedir.split(".");
+    filename = dir.pop() ?? null;
+    filedir = dir.join(".");
   }
 
   // write action
@@ -67,7 +86,7 @@ app.post("/request", async (req, res) => {
 });
 
 // Creating the server
-const server = app.listen(PORT, "localhost", MAX_REQUESTS, (error) => {
+const server = app.listen(PORT, "::", MAX_REQUESTS, (error) => {
   if (error) {
     console.error("Failed to start the server.")
   }
